@@ -1,0 +1,1794 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WYSIWYG Markdown Editor</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        @font-face {
+            font-family: 'SF Pro Text';
+            src: url('../fonts/SFProText-Medium.ttf') format('truetype');
+            font-weight: 500;
+            font-style: normal;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'SF Pro Text', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #000000;
+            color: #ffffff;
+            line-height: 1.6;
+            overflow: hidden;
+        }
+
+        #wysiwyg-editor {
+            width: 100%;
+            height: 100vh;
+            padding: 40px;
+            background: #000000;
+            color: #ffffff;
+            border: none;
+            outline: none;
+            font-size: 16px;
+            line-height: 1.8;
+            resize: none;
+            overflow-y: auto;
+        }
+
+        .md-children {
+            margin-left: 20px;
+            border-left: 1px solid #333;
+            padding-left: 10px;
+        }
+
+        .md-child-block {
+            margin: 5px 0;
+        }
+
+        .md-block[data-type="list"] {
+            padding-left: 20px;
+            margin: 10px 0;
+        }
+
+        .md-block[data-type="list"][data-list-type="bullet"] {
+            list-style-type: disc;
+        }
+
+        .md-block[data-type="list"][data-list-type="ordered"] {
+            list-style-type: decimal;
+        }
+
+        .md-block[data-type="blockquote"] {
+            border-left: 3px solid #ff0077;
+            padding-left: 15px;
+            margin: 10px 0;
+            font-style: italic;
+        }
+
+        .md-block[data-type="code_block"] {
+            background: #1a1a1a;
+            padding: 15px;
+            border-radius: 6px;
+            font-family: monospace;
+            margin: 10px 0;
+        }
+
+        .md-block[data-type="hr"] {
+            margin: 20px 0;
+            height: 1px;
+            background: #333;
+        }
+
+        .md-hr-line {
+            height: 1px;
+            background: #333;
+            margin: 20px 0;
+            width: 100%;
+        }
+
+        .md-block[data-type="heading"] {
+            font-weight: 600;
+            margin: 15px 0;
+        }
+
+        .md-block[data-type="heading"][data-level="1"] {
+            font-size: 2.0em;
+        }
+
+        .md-block[data-type="heading"][data-level="2"] {
+            font-size: 1.7em;
+        }
+
+        .md-block[data-type="heading"][data-level="3"] {
+            font-size: 1.4em;
+        }
+
+        .md-block[data-type="heading"][data-level="4"] {
+            font-size: 1.2em;
+        }
+
+        .md-block[data-type="heading"][data-level="5"] {
+            font-size: 1.1em;
+        }
+
+        .md-block[data-type="heading"][data-level="6"] {
+            font-size: 1.0em;
+        }
+
+        .md-list {
+            padding-left: 30px;
+            margin: 10px 0;
+        }
+
+        .md-list[data-list-type="bullet"] {
+            list-style-type: disc;
+        }
+
+        .md-list[data-list-type="ordered"] {
+            list-style-type: decimal;
+        }
+
+        .md-bold {
+            font-weight: bold;
+        }
+
+        .md-italic {
+            font-style: italic;
+        }
+
+        #debug-panel {
+            position: fixed;
+            top: 10px;
+            right: 10px;
+            width: 400px;
+            height: 80vh;
+            background: rgba(0, 0, 0, 0.9);
+            border: 1px solid #ff0077;
+            color: white;
+            font-family: monospace;
+            font-size: 12px;
+            padding: 15px;
+            overflow: auto;
+            z-index: 1000;
+            display: none;
+            box-shadow: 0 0 20px rgba(255, 0, 119, 0.3);
+        }
+
+        #debug-toggle {
+            position: fixed;
+            top: 10px;
+            right: 10px;
+            background: #ff0077;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            cursor: pointer;
+            z-index: 1001;
+            border-radius: 4px;
+            font-weight: bold;
+        }
+
+        /* Стили для отладки */
+        .debug-section {
+            margin-bottom: 15px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid #333;
+        }
+
+        .debug-section:last-child {
+            border-bottom: none;
+        }
+
+        .debug-section h3 {
+            color: #ff0077;
+            margin-bottom: 5px;
+            font-size: 14px;
+        }
+
+        .debug-section pre {
+            background: #1a1a1a;
+            padding: 10px;
+            border-radius: 4px;
+            overflow: auto;
+            max-height: 200px;
+            font-size: 12px;
+            white-space: pre-wrap;
+        }
+
+        .debug-section p {
+            margin: 5px 0;
+            font-size: 12px;
+        }
+
+        .md-list-item {
+            position: relative;
+            padding-left: 24px;
+            margin: 4px 0;
+        }
+
+        .md-list-marker {
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 24px;
+            text-align: center;
+            color: #ff0077;
+            user-select: none;
+        }
+
+        .md-blockquote {
+            border-left: 3px solid #ff0077;
+            padding-left: 16px;
+            margin: 12px 0;
+            color: #ccc;
+        }
+
+        .md-code-block {
+            background: #1a1a1a;
+            padding: 12px;
+            border-radius: 6px;
+            font-family: 'Fira Code', 'Courier New', monospace;
+            font-size: 14px;
+            line-height: 1.4;
+            margin: 12px 0;
+            overflow-x: auto;
+        }
+
+        .md-heading {
+            font-weight: 600;
+            margin: 16px 0 8px;
+        }
+
+        .md-heading-1 {
+            font-size: 2.0em;
+        }
+
+        .md-heading-2 {
+            font-size: 1.7em;
+        }
+
+        .md-heading-3 {
+            font-size: 1.4em;
+        }
+
+        .md-heading-4 {
+            font-size: 1.2em;
+        }
+
+        .md-heading-5 {
+            font-size: 1.1em;
+        }
+
+        .md-heading-6 {
+            font-size: 1.0em;
+        }
+    </style>
+    </style>
+</head>
+
+<body>
+<div id="wysiwyg-editor" contenteditable="true"></div>
+
+<script>
+    console.log("Editor script loaded");
+    window.debugEditor = true;
+    const stableIds = new WeakMap();
+    function getStableId(node) {
+        if (!stableIds.has(node)) {
+            stableIds.set(node, generateId());
+        }
+        return stableIds.get(node);
+    }
+
+    function generateId() {
+        return Math.random().toString(36).substring(2, 11);
+    }
+
+    class NodeRegistry {
+        constructor() {
+            this.nodes = new Map();
+        }
+
+        register(node) {
+            this.nodes.set(node.id, node);
+            return node;
+        }
+
+        get(id) {
+            return this.nodes.get(id);
+        }
+
+        delete(id) {
+            return this.nodes.delete(id);
+        }
+    }
+
+    class Node {
+        constructor(type, id = generateId()) {
+            this.id = id;
+            this.type = type;
+            this.parent = null;
+            this.version = 0;
+        }
+        setParent(parent) {
+            this.parent = parent;
+            return this;
+        }
+        touch() {
+            this.version++;
+            if (this.parent) {
+                this.parent.touch();
+            }
+        }
+    }
+
+
+    // Новый класс для текстовых узлов
+    class TextNode extends Node {
+        constructor(text = "", marks = []) {
+            super('text');
+            this.text = text;
+            this.marks = marks;
+        }
+
+        applyTransaction(tr) {
+            if (tr.type === 'insert-text') {
+                return this.insertText(tr.position, tr.text, tr.marks);
+            }
+            if (tr.type === 'delete-text') {
+                return this.deleteText(tr.from, tr.to);
+            }
+            if (tr.type === 'apply-mark') {
+                return this.applyMark(tr.markType, tr.start, tr.end);
+            }
+            return false;
+        }
+
+        deleteText(from, to) {
+            if (from >= to || from < 0 || to > this.text.length) return false;
+            const length = to - from;
+            this.text = this.text.slice(0, from) + this.text.slice(to);
+            this.marks = this.marks.filter(mark => !(mark.start >= from && mark.end <= to));
+            this.marks.forEach(mark => {
+                if (mark.start >= to) {
+                    mark.start -= length;
+                    mark.end -= length;
+                } else if (mark.end > from) {
+                    mark.end = Math.max(from, mark.end - length);
+                }
+            });
+            this.touch();
+            return true;
+        }
+
+        applyMark(markType, start, end) {
+            if (start >= end) return false;
+            start = Math.max(0, start);
+            end = Math.min(this.text.length, end);
+
+            // Удаляем перекрывающиеся метки того же типа
+            this.marks = this.marks.filter(m =>
+                !(m.type === markType && m.start < end && m.end > start)
+            );
+            // Добавляем новую метку
+            this.marks.push({ type: markType, start, end });
+            this.mergeMarks();
+            this.version++;
+            return true;
+        }
+
+        removeMark(markType, start, end) {
+            this.marks = this.marks.filter(mark => {
+                if (mark.type !== markType) return true;
+                return mark.end <= start || mark.start >= end;
+            });
+            this.mergeMarks();
+            this.version++;
+            return true;
+        }
+
+        mergeMarks() {
+            if (this.marks.length < 2) return;
+            this.marks.sort((a, b) => a.start - b.start || a.end - b.end);
+
+            const merged = [];
+            let current = this.marks[0];
+            for (let i = 1; i < this.marks.length; i++) {
+                const next = this.marks[i];
+                if (current.type === next.type && current.end >= next.start) {
+                    current.end = Math.max(current.end, next.end);
+                } else {
+                    merged.push(current);
+                    current = next;
+                }
+            }
+            merged.push(current);
+            this.marks = merged;
+        }
+        hasMarkAtPosition(markType, position) {
+            return this.marks.some(mark =>
+                mark.type === markType &&
+                mark.start <= position &&
+                mark.end > position
+            );
+        }
+
+        insertText(position, text, marks = []) {
+            if (position < 0 || position > this.text.length) return false;
+            // Вставляем текст
+            this.text = this.text.slice(0, position) + text + this.text.slice(position);
+            // Сдвигаем метки
+            const shift = text.length;
+            this.marks = this.marks.map(mark => {
+                if (mark.end <= position) return mark;
+                if (mark.start >= position) return {
+                    ...mark,
+                    start: mark.start + shift,
+
+                    end: mark.end + shift
+                };
+                return {
+                    ...mark,
+                    end: mark.end + shift
+
+                };
+            });
+            // Добавляем новые метки
+            marks.forEach(mark => {
+                this.applyMark(mark.type, position + mark.start, position + mark.end);
+            });
+            this.version++;
+            return true;
+        }
+    }
+
+    class BlockNode extends Node {
+        constructor(type, attributes = {}, children = []) {
+            super(type);
+            this.attributes = attributes;
+            this.children = [];
+            children.forEach(child => this.addChild(child));
+        }
+
+        addChild(node) {
+            node.setParent(this);
+            this.children.push(node);
+            this.touch();
+        }
+
+        insertChild(index, node) {
+            node.setParent(this);
+            this.children.splice(index, 0, node);
+            this.version++;
+            return node;
+        }
+
+        removeChild(node) {
+            const index = this.children.indexOf(node);
+            if (index !== -1) {
+                this.children.splice(index, 1);
+                this.version++;
+                return true;
+            }
+            return false;
+        }
+
+        isTextContainer() {
+            return [
+                'paragraph', 'heading', 'list_item',
+                'blockquote', 'code_block'
+            ].includes(this.type);
+        }
+
+        getTextContent() {
+            return this.children.map(c => c instanceof TextNode ? c.text : '').join('');
+        }
+    }
+
+    class Transaction {
+        constructor(type, data) {
+            this.type = type;
+            this.data = data;
+            this.timestamp = Date.now();
+        }
+
+        apply(registry) {
+            const node = registry.get(this.data.nodeId);
+            if (!node) return false;
+
+            return node.applyTransaction({
+                type: this.type,
+                ...this.data
+            });
+        }
+    }
+
+    class EditorState {
+        constructor() {
+            this.nodes = new Map();
+            const initialText = this.createText('Начните вводить текст...');
+            const initialParagraph = this.createBlock('paragraph', {}, [initialText]);
+            this.root = this.createBlock('document', {}, [initialParagraph]);
+            this.selection = { anchorId: initialText.id, anchorOffset: 0, focusId: initialText.id, focusOffset: 0 };
+        }
+
+        createNode(NodeClass, ...args) {
+            const node = new NodeClass(...args);
+            this.nodes.set(node.id, node);
+            return node;
+        }
+
+        createBlock(type, attributes, children) { return this.createNode(BlockNode, type, attributes, children); }
+        createText(text, marks) { return this.createNode(TextNode, text, marks); }
+
+        getNode(id) { return this.nodes.get(id); }
+
+        insertText(text) {
+            const node = this.getNode(this.selection.anchorId);
+            if (node instanceof TextNode) {
+                node.insertText(this.selection.anchorOffset, text);
+                this.selection.anchorOffset += text.length;
+                this.selection.focusId = this.selection.anchorId;
+                this.selection.focusOffset = this.selection.anchorOffset;
+            }
+        }
+
+        deleteText() {
+            const node = this.getNode(this.selection.anchorId);
+            if (node instanceof TextNode && this.selection.anchorOffset > 0) {
+                node.deleteText(this.selection.anchorOffset - 1, this.selection.anchorOffset);
+                this.selection.anchorOffset -= 1;
+                this.selection.focusId = this.selection.anchorId;
+                this.selection.focusOffset = this.selection.anchorOffset;
+            }
+        }
+
+        dispatch(tr) {
+            if (tr.apply(this.registry)) {
+                // Обрезаем историю если нужно
+                if (this.historyIndex < this.history.length - 1) {
+                    this.history = this.history.slice(0, this.historyIndex + 1);
+                }
+
+                this.history.push(tr);
+                this.historyIndex++;
+                this.version++;
+                return true;
+            }
+            return false;
+        }
+
+        setSelection(anchorId, anchorOffset, focusId, focusOffset) {
+            this.selection = {
+                anchor: { id: anchorId, offset: anchorOffset },
+                focus: { id: focusId, offset: focusOffset },
+                isCollapsed: anchorId === focusId && anchorOffset === focusOffset
+
+            };
+            return true;
+        }
+
+        insertText(text, marks = []) {
+            const anchor = this.selection.anchor;
+            const node = this.registry.get(anchor.id);
+
+            if (!(node instanceof TextNode)) return false;
+            const tr = new Transaction('insert-text', {
+                nodeId: node.id,
+                position: anchor.offset,
+                text: text,
+                marks: marks
+            });
+            if (this.dispatch(tr)) {
+                this.setSelection(
+                    node.id, anchor.offset + text.length,
+                    node.id, anchor.offset + text.length
+                );
+                return true;
+            }
+            return false;
+        }
+
+        getNode(id) {
+            return this.findNodeById(this.root, id);
+        }
+
+        findNodeById(node, id) {
+            if (node.id === id) return node;
+            for (const child of node.children) {
+                const found = this.findNodeById(child, id);
+                if (found) return found;
+            }
+            return null;
+        }
+
+        getTextNode(id) {
+            const node = this.getNode(id);
+            return node instanceof TextNode ? node : null;
+        }
+
+        insertText(text) {
+            const textNode = this.getTextNode(this.selection.anchor.nodeId);
+            if (!textNode) return false;
+
+            const offset = this.selection.anchor.offset;
+            textNode.insertText(offset, text);
+            // Применяем активные метки к новому тексту
+            if (this.activeMarks.length > 0) {
+                const start = offset;
+                const end = offset + text.length;
+                this.activeMarks.forEach(mark => {
+                    textNode.applyMark(mark, start, end);
+                });
+            }
+
+            // Обновляем позицию курсора
+            this.selection.anchor.offset += text.length;
+            this.selection.focus = { ...this.selection.anchor };
+            this.selection.isCollapsed = true;
+
+            this.version++;
+            this.lastChangeType = 'text-insert';
+            return true;
+        }
+
+        deleteText() {
+            const { anchor, isCollapsed } = this.selection;
+            const textNode = this.getTextNode(anchor.nodeId);
+            if (!textNode) return false;
+
+            if (isCollapsed) {
+                if (anchor.offset === 0) return false;
+                textNode.deleteText(anchor.offset - 1, anchor.offset);
+                anchor.offset--;
+            } else {
+                const start = Math.min(anchor.offset, this.selection.focus.offset);
+                const end = Math.max(anchor.offset, this.selection.focus.offset);
+                textNode.deleteText(start, end);
+                anchor.offset = start;
+            }
+
+            this.selection.focus = { ...anchor };
+            this.selection.isCollapsed = true;
+            this.version++;
+            this.lastChangeType = 'text-delete';
+            return true;
+        }
+
+        updateCursorFromDOM() {
+            const sel = window.getSelection();
+            if (!sel.rangeCount) return;
+
+            const range = sel.getRangeAt(0);
+            const startContainer = range.startContainer;
+            // Находим ближайший блок с data-node-id
+            let block = startContainer;
+            while (block && !(block instanceof Element)) block = block.parentNode;
+            while (block && !block.dataset?.nodeId) block = block.parentNode;
+            if (!block || !block.dataset.nodeId) return;
+
+            const textNode = this.getTextNode(block.dataset.nodeId);
+            if (!textNode) return;
+            // Вычисляем глобальное смещение
+            const textNodes = this.getTextNodes(block);
+            let offset = 0;
+            let found = false;
+
+            for (const node of textNodes) {
+                if (node === startContainer || node.contains(startContainer)) {
+                    offset += range.startOffset;
+                    found = true;
+                    break;
+                }
+                offset += node.textContent.length;
+            }
+
+            if (found) {
+                this.selection = {
+                    anchor: { nodeId: textNode.id, offset },
+                    focus: { nodeId: textNode.id, offset },
+
+                    isCollapsed: range.collapsed
+                };
+            }
+        }
+
+        // Проверка, находится ли выделение в одном текстовом узле
+        isSameTextNode() {
+            const { anchor, focus } = this.selection;
+            return (
+                anchor.path.length === focus.path.length &&
+                anchor.path.every((v, i) => v === focus.path[i])
+            );
+        }
+
+        // Слияние с предыдущим узлом
+        mergeWithPreviousNode() {
+            const { anchor } = this.selection;
+            const path = [...anchor.path];
+            const nodeIndex = path.pop();
+
+            // Нельзя объединить первый узел
+            if (nodeIndex === 0) return false;
+            const parent = this.getNode(path);
+            const currentNode = parent.children[nodeIndex];
+            const prevNode = parent.children[nodeIndex - 1];
+            // Проверяем возможность объединения
+            if (!prevNode.isTextNode() || !currentNode.isTextNode()) return false;
+            // Объединяем текст
+            prevNode.text += currentNode.text;
+            // Объединяем метки форматирования
+            const offsetShift = prevNode.text.length;
+            prevNode.marks = [
+                ...prevNode.marks,
+                ...currentNode.marks.map(mark => ({
+                    ...mark,
+                    start: mark.start + offsetShift,
+                    end:
+                        mark.end + offsetShift
+                }))
+            ];
+            // Удаляем текущий узел
+            parent.children.splice(nodeIndex, 1);
+            // Обновляем позицию курсора
+            anchor.path[anchor.path.length - 1] = nodeIndex - 1;
+            anchor.offset = offsetShift;
+            this.selection.focus = { ...anchor };
+
+            this.version++;
+            this.lastChangeType = 'node-merge';
+            return true;
+        }
+
+        // Создание нового блока
+        insertBlock(type = 'paragraph', attributes = {}) {
+            const { anchor } = this.selection;
+            const currentBlock = this.getCurrentBlock(anchor.nodeId);
+            if (!currentBlock) return false;
+
+            const parent = this.findParent(currentBlock.id);
+            if (!parent) return false;
+
+            const currentIndex = parent.children.indexOf(currentBlock);
+            if (currentIndex === -1) return false;
+
+            // Создаем новый блок
+            const newBlock = new BlockNode(type, attributes);
+            const textNode = new TextNode('');
+            newBlock.addChild(textNode);
+
+            // Вставляем после текущего блока
+            parent.children.splice(currentIndex + 1, 0, newBlock);
+            // Обновляем выделение
+            this.selection = {
+                anchor: { nodeId: textNode.id, offset: 0 },
+                focus: { nodeId: textNode.id, offset: 0 },
+                isCollapsed: true
+            };
+            this.version++;
+            this.lastChangeType = 'block-insert';
+            return true;
+        }
+
+
+        // Применение форматирования к выделению
+        applyMark(markType) {
+            const anchor = this.selection.anchor;
+            const focus = this.selection.focus;
+
+            // Если выделение в одном узле
+            if (anchor.id === focus.id) {
+                const node = this.registry.get(anchor.id);
+                if (!(node instanceof TextNode)) return false;
+
+                const start = Math.min(anchor.offset, focus.offset);
+                const end = Math.max(anchor.offset, focus.offset);
+                // Проверяем, применено ли уже форматирование
+                const isAlreadyApplied = this.isRangeFullyMarked(node, markType, start, end);
+                if (isAlreadyApplied) {
+                    // Снимаем форматирование
+                    node.removeMark(markType, start, end);
+                } else {
+                    // Применяем форматирование
+                    node.applyMark(markType, start, end);
+                }
+
+                this.version++;
+                return true;
+            }
+
+            // TODO: поддержка форматирования между узлами
+            return false;
+        }
+
+        // Проверка полного форматирования диапазона
+        isRangeFullyMarked(textNode, markType, start, end) {
+            // Проверяем каждый символ в диапазоне
+            for (let pos = start; pos < end; pos++) {
+                let hasMark = false;
+                for (const mark of textNode.marks) {
+                    if (mark.type === markType && mark.start <= pos && mark.end > pos) {
+                        hasMark = true;
+                        break;
+                    }
+                }
+
+                if (!hasMark) return false;
+            }
+
+            return true;
+        }
+
+        // Изменение типа блока
+        setBlockType(type, attributes = {}) {
+            const { anchor } = this.selection;
+            const block = this.getCurrentBlock(anchor.id);
+            if (!block) return false;
+
+            // Сохраняем текст
+            const text = this.getTextContent(block);
+            // Создаем новый блок
+            const newBlock = new BlockNode(type, attributes);
+            const textNode = new TextNode(text);
+            newBlock.addChild(textNode);
+
+            // Заменяем блок
+            const parent = this.findParent(block.id);
+            if (!parent) return false;
+
+            const index = parent.children.indexOf(block);
+            if (index === -1) return false;
+
+            parent.children[index] = newBlock;
+            // Обновляем выделение
+            this.selection = {
+                anchor: { id: textNode.id, offset: Math.min(anchor.offset, text.length) },
+                focus: { id: textNode.id, offset: Math.min(anchor.offset, text.length) },
+                isCollapsed: true
+            };
+            this.version++;
+            return true;
+        }
+
+        getTextContent(block) {
+            let content = "";
+            const walk = (node) => {
+                if (node instanceof TextNode) {
+                    content += node.text;
+                } else if (node.children) {
+                    node.children.forEach(child => walk(child));
+                }
+            };
+            walk(block);
+            return content;
+        }
+
+        // Замена узла
+        replaceNode(path, newNode) {
+            const parentPath = path.slice(0, -1);
+            const index = path[path.length - 1];
+            const parent = this.getNode(parentPath);
+
+            if (!parent || index >= parent.children.length) return false;
+            parent.children[index] = newNode;
+            return true;
+        }
+
+        // Вставка горизонтальной линии
+        insertHr() {
+            const { anchor } = this.selection;
+            const currentBlock = this.getCurrentBlock(anchor.nodeId);
+            if (!currentBlock) return false;
+
+            const parent = this.findParent(currentBlock.id);
+            if (!parent) return false;
+
+            const currentIndex = parent.children.indexOf(currentBlock);
+            if (currentIndex === -1) return false;
+
+            // Создаем HR блок
+            const hrBlock = new BlockNode('hr');
+            // Создаем новый текстовый блок после HR
+            const newBlock = new BlockNode('paragraph');
+            const textNode = new TextNode('');
+            newBlock.addChild(textNode);
+
+            // Вставляем HR и новый блок
+            parent.children.splice(currentIndex + 1, 0, hrBlock, newBlock);
+            // Обновляем выделение
+            this.selection = {
+                anchor: { nodeId: textNode.id, offset: 0 },
+                focus: { nodeId: textNode.id, offset: 0 },
+                isCollapsed: true
+            };
+            this.version++;
+            this.lastChangeType = 'block-insert';
+            return true;
+        }
+
+        getCurrentBlock(textNodeId) {
+            const textNode = this.getTextNode(textNodeId);
+            if (!textNode) return null;
+
+            return this.findParent(textNode.id);
+        }
+
+        // ПОИСК РОДИТЕЛЬСКОГО БЛОКА
+        findParent(nodeId) {
+            return this._findParent(this.root, nodeId);
+        }
+
+        _findParent(node, targetId) {
+            for (const child of node.children) {
+                if (child.id === targetId) {
+                    return node;
+                }
+
+                if (child instanceof BlockNode) {
+                    const found = this._findParent(child, targetId);
+                    if (found) return found;
+                }
+            }
+            return null;
+        }
+
+        // Генерация Markdown
+        toMarkdown() {
+            return this.generateMarkdownForNode(this.root, 0);
+        }
+
+        // Рекурсивная генерация Markdown
+        generateMarkdownForNode(node, indentLevel) {
+            if (node instanceof TextNode) {
+                return node.text;
+            }
+
+            const indent = '  '.repeat(indentLevel);
+            switch (node.type) {
+                case 'document':
+                    return node.children.map(child =>
+                        this.generateMarkdownForNode(child, indentLevel)
+                    ).join('\n\n');
+                case 'paragraph':
+                    return this.getTextContent(node);
+                case 'heading':
+                    return `${'#'.repeat(node.attributes.level)} ${this.getTextContent(node)}`;
+                case 'code_block':
+                    return `\`\`\`${node.attributes.language ||
+                        ''}\n${this.getTextContent(node)}\n\`\`\``;
+
+                case 'blockquote':
+                    return `> ${this.getTextContent(node)}`;
+                case 'list':
+                    return node.children.map((child, idx) => {
+                        const prefix = node.attributes.type === 'ordered'
+                            ? `${idx + 1}.`
+
+                            : '-';
+                        return `${indent}${prefix} ${this.generateMarkdownForNode(child, indentLevel + 1)}`;
+                    }).join('\n');
+                case 'list_item':
+                    return this.getTextContent(node);
+                case 'hr':
+                    return '---';
+                default:
+                    return '';
+            }
+        }
+
+        getTextContent(blockNode) {
+            const textNode = blockNode.children.find(child => child instanceof TextNode);
+            return textNode ? textNode.text : '';
+        }
+
+        // Обновление позиции курсора из DOM
+        updateCursorFromDOM(editorElement) {
+            const sel = window.getSelection();
+            if (!sel.rangeCount) return;
+
+            const range = sel.getRangeAt(0);
+            const startContainer = range.startContainer;
+            // Находим ближайший блок
+            let block = startContainer;
+            while (block && !block.classList?.contains('md-block')) {
+                block = block.parentNode;
+            }
+
+            if (!block) return;
+            // Получаем путь из data-атрибута
+            const pathStr = block.dataset.path;
+            if (!pathStr) return;
+
+            const path = JSON.parse(pathStr);
+            const textNode = this.getTextNode(path);
+            if (!textNode) return;
+            // Рассчитываем смещение в тексте
+            let offset = 0;
+            const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
+            let node = walker.nextNode();
+            let found = false;
+            while (node) {
+                if (node === startContainer) {
+                    offset += range.startOffset;
+                    found = true;
+                    break;
+                } else if (startContainer.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_CONTAINS) {
+                    // Если контейнер внутри текущего узла
+                    offset += startContainer.textContent.length;
+                    found = true;
+                    break;
+                } else {
+                    offset += node.textContent.length;
+                }
+                node = walker.nextNode();
+            }
+
+            if (!found) return;
+            this.selection = {
+                anchor: { path, offset },
+                focus: { path, offset },
+                isCollapsed: range.collapsed
+            };
+        }
+    }
+
+    class WYSIWYGMarkdownEditor {
+        constructor(editorId) {
+            this.editorElement = document.getElementById(editorId);
+            if (!this.editorElement) throw new Error("Editor element not found!");
+
+            this.state = new EditorState();
+            this.renderer = new Renderer(this.editorElement);
+
+            this.initEventListeners();
+            this.render();
+            this.editorElement.focus();
+        }
+
+        init(editorId) {
+            this.editorElement = document.getElementById(editorId);
+            if (!this.editorElement) return;
+
+            // Инициализируем после получения элемента
+            this.renderer = new Renderer(this.editorElement);
+            this.selectionManager = new SelectionManager(this.state, this.renderer);
+
+            this.renderer.render(this.state);
+            this.editorElement.focus();
+            this.initEventListeners();
+        }
+
+        handleInput(e) {
+            if (this.isComposing) return;
+            const sel = window.getSelection();
+            if (sel.rangeCount > 0) {
+                this.selectionManager.updateFromDOM(sel.getRangeAt(0));
+            }
+            this.render();
+        }
+
+        handleKeydown(e) {
+            if (this.isComposing) return;
+            this.updateSelectionFromDOM();
+
+            if (e.ctrlKey || e.metaKey) {
+                switch (e.key.toLowerCase()) {
+                    case 'b':
+                        e.preventDefault();
+                        this.state.applyMark('bold');
+                        this.render();
+                        return;
+                    case 'i':
+                        e.preventDefault();
+                        this.state.applyMark('italic');
+                        this.render();
+                        return;
+                    case 'v':
+                        e.preventDefault();
+                        // this.handlePaste(e);
+                        return;
+                }
+            }
+            switch (e.key) {
+                case 'Enter':
+                    e.preventDefault();
+                    this.handleEnter();
+                    break;
+                case 'Backspace':
+                    e.preventDefault();
+                    this.state.deleteText();
+                    this.render();
+                    break;
+                case 'Tab':
+                    e.preventDefault();
+                    this.state.insertText('    ');
+                    this.render();
+                    break;
+                default:
+                    if (e.key.length === 1 && !e.ctrlKey && !e.metaKey) {
+                        e.preventDefault();
+                        this.state.insertText(e.key);
+                        this.render();
+                    }
+            }
+        }
+
+        handleEnter() {
+            const sel = window.getSelection();
+            if (!sel.rangeCount) return;
+
+            const range = sel.getRangeAt(0);
+            const block = findNearestBlock(range.startContainer);
+            if (block && block.dataset.type === 'list_item') {
+                // Специальная обработка для списков
+                this.state.insertBlock('list_item');
+            } else {
+                this.state.insertBlock();
+            }
+
+            this.render();
+        }
+
+        updateSelectionFromDOM() {
+            try {
+                const sel = window.getSelection();
+                if (!sel.rangeCount) return;
+
+                const range = sel.getRangeAt(0);
+                const startNode = range.startContainer;
+                // Находим ближайший блок
+                let block = startNode;
+                while (block && !block.dataset?.nodeId) {
+                    block = block.parentNode;
+                    if (!block) break;
+                }
+
+                if (!block || !block.dataset.nodeId) return;
+                const textNode = this.state.getTextNode(block.dataset.nodeId);
+                if (!textNode) return;
+
+                // Вычисляем глобальное смещение
+                const textNodes = this.getTextNodes(block);
+                let offset = 0;
+                let found = false;
+
+                for (const node of textNodes) {
+                    if (node === startNode) {
+                        offset += range.startOffset;
+                        found = true;
+                        break;
+                    }
+                    offset += node.textContent.length;
+                }
+
+                if (found) {
+                    this.state.selection = {
+                        anchor: { id: textNode.id, offset },
+                        focus: { id: textNode.id, offset },
+
+                        isCollapsed: range.collapsed
+                    };
+                }
+            } catch (e) {
+                console.error("Update selection error:", e);
+            }
+        }
+
+        render() {
+            this.renderer.render(this.state);
+        }
+
+        restoreCursor(selection) {
+            try {
+                const textNode = this.state.getTextNode(selection.anchor.nodeId);
+                if (!textNode) return;
+
+                const domElement = this.domMap.get(textNode.id);
+                if (!domElement) return;
+
+                const textNodes = this.getTextNodes(domElement);
+                let totalLength = 0;
+                let targetNode = null;
+                let targetOffset = 0;
+
+                for (const node of textNodes) {
+                    const length = node.textContent.length;
+                    if (selection.anchor.offset <= totalLength + length) {
+                        targetNode = node;
+                        targetOffset = selection.anchor.offset - totalLength;
+                        break;
+                    }
+                    totalLength += length;
+                }
+
+                if (targetNode) {
+                    const range = document.createRange();
+                    range.setStart(targetNode, targetOffset);
+                    range.collapse(true);
+                    const sel = window.getSelection();
+                    sel.removeAllRanges();
+                    sel.addRange(range);
+                }
+            } catch (e) {
+                console.error("Restore cursor error:", e);
+            }
+        }
+
+        getTextNodes(element) {
+            const nodes = [];
+            const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+            while (walker.nextNode()) nodes.push(walker.currentNode);
+            return nodes;
+        }
+
+        applyFormatting(command) {
+            this.updateSelectionFromDOM();
+            switch (command) {
+                case 'bold':
+                case 'italic':
+                    this.state.applyMark(command);
+                    break;
+
+                case 'heading1':
+                    this.state.setBlockType('heading', { level: 1 });
+                    break;
+
+                case 'heading2':
+                    this.state.setBlockType('heading', { level: 2 });
+                    break;
+
+                case 'heading3':
+                    this.state.setBlockType('heading', { level: 3 });
+                    break;
+
+                case 'blockquote':
+                    this.state.setBlockType('blockquote');
+                    break;
+
+                case 'code_block':
+                    this.state.setBlockType('code_block');
+                    break;
+
+                case 'insertUnorderedList':
+                    this.state.setBlockType('list', { type: 'bullet' });
+                    break;
+
+                case 'insertOrderedList':
+                    this.state.setBlockType('list', { type: 'ordered' });
+                    break;
+
+                case 'hr':
+                    this.state.insertHr();
+                    break;
+            }
+
+            this.render();
+            this.showFormattingFeedback(command);
+        }
+
+        showFormattingFeedback(command) {
+            const feedback = document.createElement('div');
+            feedback.className = 'formatting-feedback';
+            feedback.textContent = this.getCommandName(command);
+            feedback.style.position = 'fixed';
+            feedback.style.top = '20px';
+            feedback.style.right = '20px';
+            feedback.style.background = '#ff0077';
+            feedback.style.color = 'white';
+            feedback.style.padding = '10px 15px';
+            feedback.style.borderRadius = '8px';
+            feedback.style.zIndex = '10000';
+
+            document.body.appendChild(feedback);
+            setTimeout(() => {
+                feedback.style.opacity = '0';
+                setTimeout(() => document.body.removeChild(feedback), 500);
+            }, 1000);
+        }
+
+        getCommandName(command) {
+            const names = {
+                'bold': 'Жирный текст',
+                'italic': 'Курсив',
+                'heading1': 'Заголовок 1',
+                'heading2': 'Заголовок 2',
+
+                'heading3': 'Заголовок 3',
+                'blockquote': 'Цитата',
+                'code_block': 'Блок кода',
+                'insertUnorderedList': 'Маркированный список',
+                'insertOrderedList': 'Нумерованный список',
+
+                'hr': 'Разделитель'
+            };
+
+            return names[command] || command;
+        }
+
+        initEventListeners() {
+            this.editorElement.addEventListener('keydown', (e) => {
+                if (e.key.length === 1 && !e.ctrlKey && !e.metaKey) {
+                    e.preventDefault();
+                    this.state.insertText(e.key);
+                    this.render();
+                } else if (e.key === 'Backspace') {
+                    e.preventDefault();
+                    this.state.deleteText();
+                    this.render();
+                }
+            });
+        }
+    }
+
+    function findNearestBlock(node) {
+        while (node && node !== document) {
+            if (node.dataset && node.dataset.type) {
+                return node;
+            }
+            node = node.parentNode;
+        }
+        return null;
+    }
+
+    function calculateStableOffset(block, textNode) {
+        // Расчет стабильного смещения относительно блока
+        let offset = 0;
+        const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
+        let currentNode = walker.nextNode();
+
+        while (currentNode && currentNode !== textNode) {
+            offset += currentNode.textContent.length;
+            currentNode = walker.nextNode();
+        }
+
+        return offset + (textNode === currentNode ? selection.focusOffset : 0);
+    }
+
+    class DebugSystem {
+        constructor(editor) {
+            this.editor = editor;
+            this.panel = document.getElementById('debug-panel');
+            this.toggleButton = document.getElementById('debug-toggle');
+            this.init();
+        }
+
+        init() {
+            if (!this.toggleButton || !this.panel) return;
+            this.toggleButton.addEventListener('click', () => {
+                const isHidden = this.panel.style.display === 'none' || !this.panel.style.display;
+                this.panel.style.display = isHidden ? 'block' : 'none';
+                if (isHidden) this.update();
+            });
+            // Обновление при каждом рендере, если панель открыта
+            const originalRender = this.editor.render.bind(this.editor);
+            this.editor.render = () => {
+                originalRender();
+                if (this.panel.style.display === 'block') {
+                    this.update();
+                }
+            }
+        }
+
+        update() {
+            const state = this.editor.state;
+            const ast = JSON.stringify(this.simplifyAST(state.root), null, 2);
+            const selection = JSON.stringify(state.selection, null, 2);
+            this.panel.innerHTML = `
+            <div class="debug-section"><h3>AST</h3><pre>${ast}</pre></div>
+            <div class="debug-section"><h3>Selection</h3><pre>${selection}</pre></div>
+        `;
+        }
+
+        simplifyAST(node) {
+            const simple = { id: node.id, type: node.type, v: node.version };
+            if (node instanceof TextNode) {
+                simple.text = node.text;
+            } else if (node.children?.length > 0) {
+                simple.children = node.children.map(c => this.simplifyAST(c));
+            }
+            return simple;
+        }
+    }
+
+    // Глобальная функция для команд форматирования
+    window.applyEditorCommand = function (command) {
+        try {
+            if (window.editor) {
+                window.editor.applyFormatting(command);
+            }
+        } catch (e) {
+            console.error("Error executing command:", e);
+        }
+    };
+
+    class Renderer {
+        constructor(editorElement) {
+            this.editorElement = editorElement;
+            this.domMap = new Map();
+            this.nodeVersions = new Map();
+        }
+
+        render(state) {
+            this.updateNode(state.root, this.editorElement);
+            this.restoreSelection(state.selection);
+        }
+
+        updateNode(node, container) {
+            const currentVersion = this.nodeVersions.get(node.id) || -1;
+            if (node.version <= currentVersion && this.domMap.has(node.id)) {
+                return; // Ничего не изменилось, пропускаем
+            }
+
+            let el = this.domMap.get(node.id);
+            if (!el) {
+                el = this.createElement(node);
+                container.appendChild(el);
+                this.domMap.set(node.id, el);
+            }
+
+            if (node instanceof TextNode) {
+                if (el.textContent !== node.text) el.textContent = node.text;
+            } else if (node instanceof BlockNode) {
+                node.children.forEach(child => this.updateNode(child, el.dataset.type === 'code_block' ? el.firstChild : el));
+            }
+
+            this.nodeVersions.set(node.id, node.version);
+        }
+
+        renderNode(node, container, path = []) {
+            const domElement = this.createElement(node);
+            domElement.dataset.path = JSON.stringify(path);
+            this.domMap.set(node.id, domElement);
+            container.appendChild(domElement);
+
+            // Обрабатываем текстовые узлы
+            if (node instanceof TextNode) {
+                this.renderTextNode(domElement, node);
+            }
+            // Обрабатываем дочерние элементы блоков
+            else if (node instanceof BlockNode) {
+                this.updateAttributes(domElement, node);
+                // Рендерим детей
+                node.children.forEach((child, index) => {
+                    const childPath = [...path, index];
+                    this.renderNode(child, domElement, childPath);
+                });
+            }
+
+            this.nodeVersions.set(node.id, node.version);
+        }
+
+        createElement(node) {
+            let el;
+            if (node instanceof TextNode) {
+                el = document.createElement('span');
+                el.className = 'md-text-node';
+            } else { // BlockNode
+                const tagMap = { document: 'div', paragraph: 'div', heading: `h${node.attributes.level || 1}`, blockquote: 'blockquote', code_block: 'pre', hr: 'hr' };
+                const tagName = tagMap[node.type] || 'div';
+                el = document.createElement(tagName);
+                el.className = `md-block md-${node.type}`;
+                if (node.type === 'code_block') {
+                    const codeEl = document.createElement('code');
+                    el.appendChild(codeEl);
+                }
+            }
+            el.dataset.nodeId = node.id;
+            return el;
+        }
+
+        restoreSelection(selection) {
+            const domSelection = window.getSelection();
+            const anchorNodeEl = this.domMap.get(selection.anchorId);
+            if (!anchorNodeEl || !anchorNodeEl.firstChild) return;
+
+            const range = document.createRange();
+            try {
+                range.setStart(anchorNodeEl.firstChild, Math.min(selection.anchorOffset, anchorNodeEl.firstChild.length || 0));
+                range.collapse(true);
+                if (domSelection.rangeCount > 0) domSelection.removeAllRanges();
+                domSelection.addRange(range);
+            } catch (e) {
+                console.error("Failed to restore selection:", e);
+            }
+        }
+
+        updateAttributes(el, node) {
+            // Обновляем только измененные атрибуты
+            if (node.type === 'heading') {
+                const level = node.attributes.level ||
+                    1;
+                if (el.dataset.level !== level) {
+                    el.dataset.level = level;
+                    el.classList.remove(`md-heading-${el.dataset.level}`);
+                    el.classList.add(`md-heading-${level}`);
+                }
+            }
+        }
+
+
+        applyTransaction(transaction) {
+            transaction.steps.forEach(step => {
+                switch (step.type) {
+                    case "text-insert":
+
+                        const textNode = this.domMap.get(step.path);
+                        if (textNode) {
+                            this.updateTextNode(textNode);
+                        }
+
+                        break;
+                    // Обработка других типов изменений
+                }
+            });
+        }
+
+        renderChildren(node, container, parentPath) {
+            // Создаем ключи для дочерних элементов
+            const childKeys = new Set(node.children.map(c => c.id));
+            // Удаляем отсутствующие DOM элементы
+            Array.from(container.children).forEach(childEl => {
+                const childId = childEl.dataset.nodeId;
+                if (!childKeys.has(childId)) {
+                    childEl.remove();
+                    this.domMap.delete(childId);
+
+                }
+            });
+            // Рендерим существующие/новые дети
+            node.children.forEach((child, index) => {
+                const path = [...parentPath, index];
+                const childEl = this.domMap.get(child.id);
+
+                if (!childEl) {
+                    this.renderNode(child, container, path);
+
+                } else if (child.version !== this.nodeVersions.get(child.id)) {
+                    this.updateNode(child);
+                }
+            });
+        }
+
+        updateNode(node) {
+            const el = this.domMap.get(node.id);
+            if (!el) return;
+
+            // Инкрементальное обновление текста
+            if (node instanceof TextNode) {
+                this.updateTextNode(el, node);
+            }
+            // Обновление блоков
+            else if (node instanceof BlockNode) {
+                this.updateAttributes(el, node);
+            }
+
+            this.nodeVersions.set(node.id, node.version);
+        }
+
+        updateTextNode(container, textNode) {
+            // Создаем карту текущих текстовых узлов
+            const textNodes = new Map();
+            const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT);
+            while (walker.nextNode()) {
+                textNodes.set(walker.currentNode.textContent, walker.currentNode);
+            }
+
+            // Применяем изменения только к измененным диапазонам
+            // Упрощенная реализация - в реальности нужно обрабатывать диапазоны
+            if (container.textContent !== textNode.text) {
+                container.textContent = textNode.text;
+                this.applyMarks(container, textNode);
+            }
+        }
+
+        applyMarks(container, textNode) {
+            // Удаляем все существующие форматирования
+            let node = container.firstChild;
+            while (node) {
+                if (node.nodeType === Node.ELEMENT_NODE) {
+                    const next = node.nextSibling;
+                    node.replaceWith(...node.childNodes);
+                    node = next;
+                } else {
+                    node = node.nextSibling;
+                }
+            }
+
+            // Применяем актуальные форматирования
+            const textContent = container.textContent;
+            if (!textContent) return;
+
+            const docFrag = document.createDocumentFragment();
+            let lastPos = 0;
+            // Сортируем метки по позиции
+            const marks = [...textNode.marks].sort((a, b) => a.start - b.start);
+            for (const mark of marks) {
+                // Добавляем текст перед меткой
+                if (mark.start > lastPos) {
+                    const before = textContent.slice(lastPos, mark.start);
+                    docFrag.appendChild(document.createTextNode(before));
+                }
+
+                // Создаем элемент форматирования
+                const markEl = document.createElement('span');
+                markEl.className = `md-${mark.type}`;
+
+                // Добавляем текст внутри метки
+                const markText = textContent.slice(mark.start, mark.end);
+                markEl.textContent = markText;
+                docFrag.appendChild(markEl);
+
+                lastPos = mark.end;
+            }
+
+            // Добавляем оставшийся текст
+            if (lastPos < textContent.length) {
+                const after = textContent.slice(lastPos);
+                docFrag.appendChild(document.createTextNode(after));
+            }
+
+            // Заменяем содержимое
+            container.innerHTML = '';
+            container.appendChild(docFrag);
+        }
+
+        renderTextNode(container, textNode) {
+            let element = this.domMap.get(textNode.id);
+            if (!element) {
+                element = document.createElement('span');
+                element.dataset.nodeId = textNode.id;
+                container.appendChild(element);
+                this.domMap.set(textNode.id, element);
+            }
+
+            // Обновляем только при изменении
+            const currentVersion = this.nodeVersions.get(textNode.id) ||
+                -1;
+            if (textNode.version > currentVersion) {
+                // Сохраняем позицию курсора
+                const sel = window.getSelection();
+                const range = sel.rangeCount > 0 ? sel.getRangeAt(0) : null;
+                let restorePosition = null;
+                if (range && range.startContainer === element) {
+                    restorePosition = range.startOffset;
+                }
+
+                // Обновляем содержимое
+                element.textContent = textNode.text;
+                this.applyMarks(element, textNode);
+                this.nodeVersions.set(textNode.id, textNode.version);
+
+                // Восстанавливаем позицию курсора
+                if (restorePosition !== null) {
+                    const newRange = document.createRange();
+                    newRange.setStart(element.firstChild || element, restorePosition);
+                    newRange.collapse(true);
+                    sel.removeAllRanges();
+                    sel.addRange(newRange);
+                }
+            }
+
+            const isFocused = document.activeElement === container;
+            const selection = window.getSelection();
+            const cursorPosition = selection.focusOffset;
+
+            // Обновление содержимого...
+
+            if (isFocused) {
+                container.focus();
+                const range = document.createRange();
+                range.setStart(container.firstChild || container, Math.min(cursorPosition, textNode.text.length));
+                range.collapse(true);
+                selection.removeAllRanges();
+                selection.addRange(range);
+            }
+        }
+    }
+
+    class SelectionManager {
+        constructor(state, renderer) {
+            this.state = state;
+            this.renderer = renderer;
+            this.stableAnchor = { id: null, offset: 0 };
+        }
+
+        updateFromDOM(range) {
+            const block = findNearestBlock(range.startContainer);
+            if (!block || !block.dataset.nodeId) return;
+
+            // Используем ID вместо пути
+            this.stableAnchor = {
+                id: block.dataset.nodeId,
+                offset: calculateGlobalOffset(block, range)
+            };
+        }
+
+        restore() {
+            if (!this.stableAnchor.id) return;
+            // Получаем DOM-узел по ID
+            const domNode = this.renderer.domMap.get(this.stableAnchor.id);
+            if (!domNode) return;
+
+            // Задержка для стабилизации DOM
+            setTimeout(() => {
+                const textInfo = this.findTextNodeAtOffset(domNode, this.stableAnchor.offset);
+                if (!textInfo) return;
+
+                const range = document.createRange();
+                range.setStart(textInfo.node, textInfo.offset);
+
+                range.collapse(true);
+
+                const sel = window.getSelection();
+                sel.removeAllRanges();
+                sel.addRange(range);
+            }, 10);
+        }
+
+        findTextNodeAtOffset(domNode, offset) {
+            const walker = document.createTreeWalker(domNode, NodeFilter.SHOW_TEXT);
+            let currentOffset = 0;
+            let node = walker.nextNode();
+
+            while (node) {
+                const length = node.textContent.length;
+                if (offset <= currentOffset + length) {
+                    return {
+                        node: node,
+                        offset: offset - currentOffset
+                    };
+                }
+                currentOffset += length;
+                node = walker.nextNode();
+            }
+            return null;
+        }
+    }
+
+    function calculateGlobalOffset(block, range) {
+        let offset = 0;
+        const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
+        let node = walker.nextNode();
+        const startNode = range.startContainer;
+        while (node) {
+            if (node === startNode) {
+                offset += range.startOffset;
+                break;
+            }
+            offset += node.textContent.length;
+            node = walker.nextNode();
+        }
+        return offset;
+    }
+
+    // Инициализация при загрузке документа
+    document.addEventListener('DOMContentLoaded', () => {
+        try {
+            const editor = new WYSIWYGMarkdownEditor('wysiwyg-editor');
+            new DebugSystem(editor);
+            window.editor = editor; // Для доступа из консоли
+        } catch (e) {
+            console.error("Failed to initialize editor:", e);
+            document.body.innerHTML = `<div style="color:red; padding: 20px;">${e.message}</div>`;
+        }
+    });
+
+    window.applyEditorCommand = function (command) {
+        if (window.editor) {
+            window.editor.applyFormatting(command);
+        }
+    };
+
+</script>
+<button id="debug-toggle">Отладка</button>
+<div id="debug-panel"></div>
+</body>
+
+</html>

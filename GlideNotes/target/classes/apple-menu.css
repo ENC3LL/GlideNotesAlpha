@@ -1,0 +1,87 @@
+.apple-context-menu {
+    -fx-background-color: rgba(36,36,36,0.78);
+    -fx-background-radius: 12px;
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.18), 12, 0.18, 0, 2);
+    -fx-padding: 6 0 6 0;
+    -fx-border-radius: 12px;
+    -fx-border-width: 1px;
+    -fx-border-color: #444444;
+    -fx-font-family: "SF Pro Text", "SF Pro Display", "Arial", sans-serif;
+    -fx-font-size: 13px;
+    -fx-text-fill: #e0e0e0;
+    -fx-min-width: 160px;
+    -fx-max-width: 200px;
+    -fx-background-insets: 0;
+}
+.apple-menu-item {
+    -fx-background-color: transparent;
+    -fx-padding: 0 14 0 14;
+    -fx-min-height: 28px;
+    -fx-alignment: center-left;
+    -fx-font-size: 13px;
+    -fx-font-family: "SF Pro Text", "SF Pro Display", "Arial", sans-serif;
+    -fx-text-fill: #e0e0e0;
+    -fx-background-insets: 0 8 0 8;
+    min-width: 140px;
+    /* max-width убираем, чтобы не ограничивать всю строку */
+    transition: background 0.2s;
+    overflow: visible;
+    position: relative;
+}
+.apple-menu-item label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    display: block;
+    max-width: 120px;
+    transition: max-width 0.25s cubic-bezier(.4,0,.2,1), background 0.18s, color 0.18s;
+}
+.apple-menu-item:hover label, .apple-menu-item:focused label {
+    max-width: 400px;
+    background: rgba(255,0,119,0.13);
+    color: #ff0077;
+    overflow: visible;
+    text-overflow: unset;
+    z-index: 2;
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.08), 8, 0, 0, 2);
+}
+.apple-menu-item:hover, .apple-menu-item:focused {
+    -fx-background-color: rgba(255,255,255,0.1);
+    -fx-text-fill: #ffffff;
+    -fx-background-radius: 6px;
+    -fx-background-insets: 0 8 0 8;
+    overflow: visible;
+}
+
+/* Tooltip для apple-menu-item */
+.apple-menu-item[title]:hover:after {
+    content: attr(title);
+    position: absolute;
+    left: 100%;
+    top: 50%;
+    transform: translateY(-50%);
+    background: #222;
+    color: #fff;
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 13px;
+    white-space: pre;
+    z-index: 9999;
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.18), 8, 0, 0, 2);
+    pointer-events: none;
+}
+.context-menu .separator, .apple-context-menu .separator {
+    -fx-padding: 0 12 0 12;
+    -fx-background-color: transparent;
+}
+.context-menu .separator .line, .apple-context-menu .separator .line {
+    -fx-background-color: rgba(255,255,255,0.18);
+    -fx-min-height: 1.5px;
+    -fx-max-height: 1.5px;
+    -fx-border-width: 0;
+    -fx-background-insets: 0;
+    -fx-border-insets: 0;
+    -fx-opacity: 1;
+    -fx-effect: null;
+    -fx-background-radius: 1px;
+}
